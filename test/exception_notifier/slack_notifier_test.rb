@@ -76,6 +76,25 @@ class SlackNotifierTest < ActiveSupport::TestCase
     slack_notifier.call(@exception)
   end
 
+  test 'should truncate field values longer than field_value_limit' do
+    options = {
+      webhook_url: 'http://slack.webhook.url',
+      field_value_limit: 20
+    }
+    @exception.stubs(:message).returns('a' * 21)
+
+    Slack::Notifier.any_instance.expects(:ping).with do |_message, message_opts|
+      fields = message_opts[:attachments].first[:fields]
+
+      assert_equal "#{'a' * 19}…", fields.first[:value]
+      assert_equal 'example.com', fields.second[:value]
+      assert(fields.all? { |field| field[:value].length <= 20 })
+    end
+
+    slack_notifier = ExceptionNotifier::SlackNotifier.new(options)
+    slack_notifier.call(@exception)
+  end
+
   test 'should send the notification with additional fields' do
     field = { title: 'Branch', value: 'master', short: true }
     options = {

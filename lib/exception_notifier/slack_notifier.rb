@@ -12,6 +12,7 @@ module ExceptionNotifier
         @ignore_data_if = options[:ignore_data_if]
         @backtrace_lines = options.fetch(:backtrace_lines, 10)
         @additional_fields = options[:additional_fields]
+        @field_value_limit = options[:field_value_limit]
 
         webhook_url = options.fetch(:webhook_url)
         @message_opts = options.fetch(:additional_parameters, {})
@@ -107,7 +108,14 @@ module ExceptionNotifier
 
       fields.concat(@additional_fields) if @additional_fields
 
-      fields
+      @field_value_limit ? fields.map { |field| truncate_field_value(field) } : fields
+    end
+
+    def truncate_field_value(field)
+      value = field[:value]
+      return field unless value.is_a?(String) && value.length > @field_value_limit
+
+      field.merge(value: "#{value[0, @field_value_limit - 1]}…")
     end
   end
 end

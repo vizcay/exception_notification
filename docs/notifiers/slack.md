@@ -159,3 +159,11 @@ Contains additional payload for a message (e.g avatar, attachments, etc). See [s
 *Array of Hashes, optional*
 
 Contains additional fields that will be added to the attachement. See [Slack documentation](https://api.slack.com/docs/message-attachments).
+
+##### field_value_limit
+
+*Integer, optional*
+
+Maximum length of each attachment field value; longer values are truncated with a trailing `…`.
+Useful for Discord webhooks (`/slack` endpoint), which reject payloads with field values longer
+than 1024 characters. Default: no limit.
