@@ -87,7 +87,7 @@ class SlackNotifierTest < ActiveSupport::TestCase
       fields = message_opts[:attachments].first[:fields]
 
       assert_equal "#{'a' * 19}…", fields.first[:value]
-      assert_equal 'example.com', fields.second[:value]
+      assert_equal 'example.com', fields[1][:value]
       assert(fields.all? { |field| field[:value].length <= 20 })
     end
 
