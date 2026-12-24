@@ -58,6 +58,8 @@ module ExceptionNotifier
       return false if ignored_exception?(options[:ignore_exceptions], exception)
       return false if ignored?(exception, options)
 
+      options = with_error_context(exception, options)
+
       if error_grouping
         errors_count = group_error!(exception, options)
         return false unless send_notification?(exception, errors_count)
@@ -123,6 +125,14 @@ module ExceptionNotifier
     end
 
     private
+
+    # Exceptions may carry extra data in an optional `error_context` hash, defined by the application.
+    def with_error_context(exception, options)
+      context = exception.error_context if exception.respond_to?(:error_context)
+      return options unless context.is_a?(Hash)
+
+      options.merge(data: context.merge(options[:data] || {}))
+    end
 
     def ignored?(exception, options)
       @@ignores.any? { |condition| condition.call(exception, options) }

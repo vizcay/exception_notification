@@ -53,6 +53,28 @@ class ExceptionNotifierTest < ActiveSupport::TestCase
     assert_equal ExceptionNotifier.notifiers, [:email]
   end
 
+  test 'should include exception error_context as data' do
+    assert_equal({ data: { company_id: 1 } }, notified_options(exception_with_context(company_id: 1)))
+  end
+
+  test 'should place error_context before given data without modifying it' do
+    data = { sidekiq: 'job' }
+    options = notified_options(exception_with_context(company_id: 1), data: data)
+
+    assert_equal [[:company_id, 1], [:sidekiq, 'job']], options[:data].to_a
+    assert_equal({ sidekiq: 'job' }, data)
+  end
+
+  test 'should keep options when exception does not support error_context' do
+    assert_equal({ data: { sidekiq: 'job' } }, notified_options(StandardError.new, data: { sidekiq: 'job' }))
+  end
+
+  test 'should ignore error_context when it is not a hash' do
+    [nil, 'invalid'].each do |context|
+      assert_equal({}, notified_options(exception_with_context(context)))
+    end
+  end
+
   test 'should allow select notifiers to send error to' do
     notifier1_calls = 0
     notifier1 = ->(_exception, _options) { notifier1_calls += 1 }
@@ -284,5 +306,18 @@ class ExceptionNotifierTest < ActiveSupport::TestCase
     ExceptionNotifier.expects(:send_notification?).with(exception, 1).once.returns(true)
 
     assert ExceptionNotifier.notify_exception(exception)
+  end
+
+  private
+
+  def exception_with_context(context)
+    StandardError.new.tap { |exception| exception.define_singleton_method(:error_context) { context } }
+  end
+
+  def notified_options(exception, options = {})
+    notified = nil
+    ExceptionNotifier.register_exception_notifier(:context, ->(_exception, opts) { notified = opts })
+    ExceptionNotifier.notify_exception(exception, options.merge(notifiers: :context))
+    notified
   end
 end
